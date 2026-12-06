@@ -35,6 +35,10 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import com.onesignal.OneSignal
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
 
@@ -42,6 +46,7 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val START_URL = "https://shebasathi.blogspot.com/?m=1"
+        private const val ONESIGNAL_APP_ID = "728988f8-7801-4371-b9a0-02716d6690fa"
     }
 
     private lateinit var webView: WebView
@@ -127,6 +132,12 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
+        // OneSignal Push Notification Init & Permission Request
+        OneSignal.initWithContext(this, ONESIGNAL_APP_ID)
+        CoroutineScope(Dispatchers.IO).launch {
+            OneSignal.Notifications.requestPermission(true)
+        }
+
         webView = findViewById(R.id.webView)
         splashOverlay = findViewById(R.id.splashOverlay)
         offlineOverlay = findViewById(R.id.offlineOverlay)
@@ -162,7 +173,7 @@ class MainActivity : AppCompatActivity() {
         ws.textZoom = 100
         ws.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         ws.cacheMode = WebSettings.LOAD_DEFAULT
-        ws.userAgentString = ws.userAgentString + " ShebaSathiAPK/2.0"
+        ws.userAgentString = ws.userAgentString + " ShebaSathiAPK/2.1"
 
         val cm = CookieManager.getInstance()
         cm.setAcceptCookie(true)
@@ -363,6 +374,18 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun isNativeApp(): Boolean = true
+
+        @JavascriptInterface
+        fun setOneSignalUser(userId: String) {
+            if (userId.isNotBlank()) {
+                OneSignal.login(userId.trim())
+            }
+        }
+
+        @JavascriptInterface
+        fun logoutOneSignal() {
+            OneSignal.logout()
+        }
 
         @JavascriptInterface
         fun isBusGpsRunning(): Boolean = BusLocationService.isServiceRunning
