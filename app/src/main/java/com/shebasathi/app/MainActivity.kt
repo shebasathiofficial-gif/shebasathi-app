@@ -3,6 +3,8 @@ package com.shebasathi.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -35,18 +37,18 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
-import com.onesignal.OneSignal
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
+import com.google.firebase.messaging.FirebaseMessaging
+import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 
 class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val START_URL = "https://shebasathi.blogspot.com/?m=1"
-        private const val ONESIGNAL_APP_ID = "728988f8-7801-4371-b9a0-02716d6690fa"
+        private const val SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyeka4ew0Hl1LawEfNqoY6n6YMtx3nREo5EfozVYxNfb9OHdLyqh4uyW2V_n0pdkgpU/exec"
     }
 
     private lateinit var webView: WebView
@@ -70,6 +72,10 @@ class MainActivity : AppCompatActivity() {
         val destLng: Double
     )
     private var pendingBusGps: BusGpsParams? = null
+
+    private val notifPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
 
     private val fileChooserLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -132,11 +138,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        // OneSignal Push Notification Init & Permission Request
-        OneSignal.initWithContext(this, ONESIGNAL_APP_ID)
-        CoroutineScope(Dispatchers.IO).launch {
-            OneSignal.Notifications.requestPermission(true)
-        }
+        setupFirebasePush()
 
         webView = findViewById(R.id.webView)
         splashOverlay = findViewById(R.id.splashOverlay)
@@ -153,6 +155,56 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             webView.loadUrl(START_URL)
         }
+    }
+
+    private fun setupFirebasePush() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val ch = NotificationChannel(
+                "shebasathi_push",
+                "ShebaSathi Alerts",
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = "Booking, Offer & Admin Push Notifications"
+            }
+            val nm = getSystemService(NotificationManager::class.java)
+            nm?.createNotificationChannel(ch)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        try {
+            FirebaseMessaging.getInstance().subscribeToTopic("all_users")
+        } catch (_: Exception) {}
+    }
+
+    private fun syncFcmTokenToServer(userId: String) {
+        if (userId.isBlank()) return
+        try {
+            FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                if (token.isNullOrBlank()) return@addOnSuccessListener
+                Thread {
+                    try {
+                        val url = URL(SCRIPT_URL)
+                        val conn = url.openConnection() as HttpURLConnection
+                        conn.requestMethod = "POST"
+                        conn.connectTimeout = 12000
+                        conn.readTimeout = 12000
+                        conn.doOutput = true
+                        conn.setRequestProperty("Content-Type", "text/plain;charset=utf-8")
+                        val body = JSONObject().apply {
+                            put("action", "saveFcmToken")
+                            put("userId", userId.trim())
+                            put("token", token.trim())
+                        }.toString()
+                        conn.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+                        conn.responseCode
+                        conn.disconnect()
+                    } catch (_: Exception) {}
+                }.start()
+            }
+        } catch (_: Exception) {}
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -173,7 +225,7 @@ class MainActivity : AppCompatActivity() {
         ws.textZoom = 100
         ws.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         ws.cacheMode = WebSettings.LOAD_DEFAULT
-        ws.userAgentString = ws.userAgentString + " ShebaSathiAPK/2.1"
+        ws.userAgentString = ws.userAgentString + " ShebaSathiAPK/2.2"
 
         val cm = CookieManager.getInstance()
         cm.setAcceptCookie(true)
@@ -377,14 +429,12 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun setOneSignalUser(userId: String) {
-            if (userId.isNotBlank()) {
-                OneSignal.login(userId.trim())
-            }
+            syncFcmTokenToServer(userId)
         }
 
         @JavascriptInterface
         fun logoutOneSignal() {
-            OneSignal.logout()
+            // Keep all_users topic subscribed
         }
 
         @JavascriptInterface
