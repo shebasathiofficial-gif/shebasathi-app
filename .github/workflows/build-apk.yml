@@ -47,6 +47,7 @@ jobs:
           plugins {
               id("com.android.application") version "8.5.2" apply false
               id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+              id("com.google.gms.google-services") version "4.4.2" apply false
           }
           EOF
 
@@ -56,6 +57,38 @@ jobs:
           android.enableJetifier=false
           kotlin.code.style=official
           android.nonTransitiveRClass=true
+          EOF
+
+          cat << 'EOF' > app/google-services.json
+          {
+            "project_info": {
+              "project_number": "662901052754",
+              "project_id": "shebasathi-2a5f0",
+              "storage_bucket": "shebasathi-2a5f0.firebasestorage.app"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:662901052754:android:c9dfb2bf1ff0836bc5d68b",
+                  "android_client_info": {
+                    "package_name": "com.shebasathi.app"
+                  }
+                },
+                "oauth_client": [],
+                "api_key": [
+                  {
+                    "current_key": "AIzaSyAPqcSUMyxrgLOOXoBw4Rz_hg2p9Xw1Uu4"
+                  }
+                ],
+                "services": {
+                  "appinvite_service": {
+                    "other_platform_oauth_client": []
+                  }
+                }
+              }
+            ],
+            "configuration_version": "1"
+          }
           EOF
 
           cat << 'EOF' > app/proguard-rules.pro
@@ -68,6 +101,7 @@ jobs:
           plugins {
               id("com.android.application")
               id("org.jetbrains.kotlin.android")
+              id("com.google.gms.google-services")
           }
           android {
               namespace = "com.shebasathi.app"
@@ -76,8 +110,8 @@ jobs:
                   applicationId = "com.shebasathi.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 3
-                  versionName = "2.1"
+                  versionCode = 4
+                  versionName = "2.2"
               }
               signingConfigs {
                   create("release") {
@@ -111,8 +145,8 @@ jobs:
               implementation("com.google.android.material:material:1.12.0")
               implementation("androidx.webkit:webkit:1.11.0")
               implementation("com.google.android.gms:play-services-location:21.3.0")
-              implementation("com.onesignal:OneSignal:[5.1.6, 5.1.99]")
-              implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+              implementation(platform("com.google.firebase:firebase-bom:33.5.1"))
+              implementation("com.google.firebase:firebase-messaging-ktx")
           }
           EOF
 
@@ -148,6 +182,9 @@ jobs:
                   android:supportsRtl="true"
                   android:theme="@style/Theme.ShebaSathi"
                   android:usesCleartextTraffic="true">
+                  <meta-data
+                      android:name="com.google.firebase.messaging.default_notification_channel_id"
+                      android:value="shebasathi_push" />
                   <activity
                       android:name=".MainActivity"
                       android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout"
@@ -339,7 +376,7 @@ jobs:
       - name: Publish Direct Lifetime Download Link (GitHub Release)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.1
-          name: ShebaSathi App v2.1 (Push Notifications + Live Bus GPS)
-          body: "ShebaSathi Official Android App with OneSignal Push Notifications, Background Live Bus GPS, Photo Upload & Official Partner ID Card."
+          tag_name: v2.2
+          name: ShebaSathi App v2.2 (100% Free Unlimited Firebase Push)
+          body: "ShebaSathi Official Android App with Unlimited Free Firebase Push Notifications, Background Live Bus GPS, Photo Upload & Official Partner ID Card."
           files: ShebaSathi.apk
