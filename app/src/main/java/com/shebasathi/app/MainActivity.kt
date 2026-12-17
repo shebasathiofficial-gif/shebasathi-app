@@ -225,7 +225,7 @@ class MainActivity : AppCompatActivity() {
         ws.textZoom = 100
         ws.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         ws.cacheMode = WebSettings.LOAD_DEFAULT
-        ws.userAgentString = ws.userAgentString + " ShebaSathiAPK/2.2"
+        ws.userAgentString = ws.userAgentString + " ShebaSathiAPK/2.3"
 
         val cm = CookieManager.getInstance()
         cm.setAcceptCookie(true)
@@ -239,6 +239,10 @@ class MainActivity : AppCompatActivity() {
                 val url = uri.toString()
                 val scheme = uri.scheme?.lowercase() ?: ""
 
+                if (scheme in listOf("upi", "tez", "phonepe", "paytmmp", "bhim", "gpay")) {
+                    openUpiUri(uri)
+                    return true
+                }
                 if (scheme in listOf("tel", "mailto", "sms", "whatsapp", "geo")) {
                     openExternalUri(uri)
                     return true
@@ -257,6 +261,10 @@ class MainActivity : AppCompatActivity() {
                     } catch (_: Exception) {}
                     return true
                 }
+                if (scheme != "http" && scheme != "https" && scheme != "about" && scheme != "data" && scheme != "blob") {
+                    openExternalUri(uri)
+                    return true
+                }
                 return false
             }
 
@@ -271,7 +279,8 @@ class MainActivity : AppCompatActivity() {
                 request: WebResourceRequest?,
                 error: WebResourceError?
             ) {
-                if (request?.isForMainFrame == true) {
+                val reqScheme = request?.url?.scheme?.lowercase() ?: ""
+                if (request?.isForMainFrame == true && (reqScheme == "http" || reqScheme == "https")) {
                     splashOverlay.visibility = View.GONE
                     offlineOverlay.visibility = View.VISIBLE
                 }
@@ -371,6 +380,15 @@ class MainActivity : AppCompatActivity() {
                 }
             }
         })
+    }
+
+    private fun openUpiUri(uri: Uri) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, uri)
+            startActivity(Intent.createChooser(intent, "পেমেন্ট অ্যাপ বেছে নিন"))
+        } catch (_: Exception) {
+            Toast.makeText(this, "ফোনে কোনো UPI অ্যাপ (PhonePe/GPay/Paytm) পাওয়া যায়নি।", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun openExternalUri(uri: Uri) {
