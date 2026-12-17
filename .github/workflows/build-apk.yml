@@ -354,10 +354,16 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Generate Signing Keystore
+      - name: Generate & Save Permanent Signing Keystore
         run: |
           if [ ! -f app/shebasathi.jks ]; then
+            mkdir -p app
             keytool -genkeypair -v -keystore app/shebasathi.jks -alias shebasathi -keyalg RSA -keysize 2048 -validity 10000 -storepass ShebaSathi@2026 -keypass ShebaSathi@2026 -dname "CN=ShebaSathi, OU=App, O=ShebaSathi, L=Malda, ST=WestBengal, C=IN"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git add -f app/shebasathi.jks
+            git commit -m "Save permanent signing keystore [skip ci]" || true
+            git push || true
           fi
 
       - name: Setup Gradle 8.7
@@ -385,6 +391,6 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v2.3
-          name: ShebaSathi App v2.3 (UPI Payment + Firebase Push)
-          body: "ShebaSathi Official Android App with Direct UPI Payment Support (PhonePe, GPay, Paytm), Unlimited Free Firebase Push Notifications, Background Live Bus GPS & Official Partner ID Card."
+          name: ShebaSathi App v2.3 (UPI Payment + Auto Update)
+          body: "ShebaSathi Official Android App with Direct UPI Payment Support (PhonePe, GPay, Paytm), Permanent Signing Key for Direct Updates & Firebase Push Notifications."
           files: ShebaSathi.apk
