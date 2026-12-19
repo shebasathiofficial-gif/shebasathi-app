@@ -116,9 +116,9 @@ jobs:
               signingConfigs {
                   create("release") {
                       storeFile = file("shebasathi.jks")
-                      storePassword = System.getenv("KEYSTORE_PASS") ?: "ShebaSathi@2026"
-                      keyAlias = System.getenv("KEY_ALIAS") ?: "shebasathi"
-                      keyPassword = System.getenv("KEY_PASS") ?: "ShebaSathi@2026"
+                      storePassword = System.getenv("KEYSTORE_PASS") ?: error("KEYSTORE_PASS secret missing")
+                      keyAlias = System.getenv("KEY_ALIAS") ?: error("KEY_ALIAS secret missing")
+                      keyPassword = System.getenv("KEY_PASS") ?: error("KEY_PASS secret missing")
                   }
               }
               buildTypes {
@@ -355,10 +355,14 @@ jobs:
           java-version: '17'
 
       - name: Generate & Save Permanent Signing Keystore
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
           if [ ! -f app/shebasathi.jks ]; then
             mkdir -p app
-            keytool -genkeypair -v -keystore app/shebasathi.jks -alias shebasathi -keyalg RSA -keysize 2048 -validity 10000 -storepass ShebaSathi@2026 -keypass ShebaSathi@2026 -dname "CN=ShebaSathi, OU=App, O=ShebaSathi, L=Malda, ST=WestBengal, C=IN"
+            keytool -genkeypair -v -keystore app/shebasathi.jks -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -storepass "$KEYSTORE_PASS" -keypass "$KEY_PASS" -dname "CN=ShebaSathi, OU=App, O=ShebaSathi, L=Malda, ST=WestBengal, C=IN"
             git config user.name "github-actions[bot]"
             git config user.email "github-actions[bot]@users.noreply.github.com"
             git add -f app/shebasathi.jks
@@ -376,6 +380,10 @@ jobs:
           yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
 
       - name: Build Signed Release APK
+        env:
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.KEY_PASS }}
         run: |
           gradle assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk ShebaSathi.apk
