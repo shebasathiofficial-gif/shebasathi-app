@@ -1,3 +1,4 @@
+
 package com.shebasathi.app
 
 import android.Manifest
@@ -47,8 +48,8 @@ import java.net.URL
 class MainActivity : AppCompatActivity() {
 
     companion object {
-        private const val START_URL = "https://shebasathi.blogspot.com/?m=1"
-        private const val SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyeka4ew0Hl1LawEfNqoY6n6YMtx3nREo5EfozVYxNfb9OHdLyqh4uyW2V_n0pdkgpU/exec"
+        private const val START_URL = "https://shebasathi-web.shebasathiofficial.workers.dev/?appv=2.4"
+        private const val SCRIPT_URL = "https://shebasathi-api.shebasathiofficial.workers.dev"
     }
 
     private lateinit var webView: WebView
@@ -225,7 +226,7 @@ class MainActivity : AppCompatActivity() {
         ws.textZoom = 100
         ws.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         ws.cacheMode = WebSettings.LOAD_DEFAULT
-        ws.userAgentString = ws.userAgentString + " ShebaSathiAPK/2.3"
+        ws.userAgentString = ws.userAgentString + " ShebaSathiAPK/2.4"
 
         val cm = CookieManager.getInstance()
         cm.setAcceptCookie(true)
