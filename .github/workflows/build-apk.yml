@@ -110,8 +110,8 @@ jobs:
                   applicationId = "com.shebasathi.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 5
-                  versionName = "2.3"
+                  versionCode = 6
+                  versionName = "2.4"
               }
               signingConfigs {
                   create("release") {
@@ -390,7 +390,7 @@ jobs:
       - name: Publish Direct Lifetime Download Link (GitHub Release)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.3
-          name: ShebaSathi App v2.3 (UPI Payment + Auto Update)
-          body: "ShebaSathi Official Android App with Direct UPI Payment Support (PhonePe, GPay, Paytm), Permanent Signing Key for Direct Updates & Firebase Push Notifications."
+          tag_name: v2.4
+          name: ShebaSathi App v2.4 (Cloudflare Super-Fast + Push Fix)
+          body: "ShebaSathi Official Android App v2.4 — Super-Fast Cloudflare Backend, Direct Update Support & Single User Push Notification Fix."
           files: ShebaSathi.apk
